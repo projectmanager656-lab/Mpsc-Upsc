@@ -1,0 +1,25 @@
+{
+  "name": "@aasha-sm/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../node_modules/vite/bin/vite.js --config ./vite.config.js --configLoader native --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "node ../node_modules/vite/bin/vite.js build --config ./vite.config.js --configLoader native",
+    "preview": "node ../node_modules/vite/bin/vite.js preview --config ./vite.config.js --configLoader native"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "axios": "^1.8.4",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "vite": "^6.1.0",
+    "tailwindcss": "^4.0.0"
+  }
+}
+
