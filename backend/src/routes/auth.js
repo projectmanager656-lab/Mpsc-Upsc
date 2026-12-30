@@ -52,7 +52,7 @@ export function createAuthRouter({ models = { Admin, AdminSession, AuditLog }, s
       if (!admin || !valid) {
         await audit.create({ actor: admin?._id || null, action: 'auth.login', outcome: 'failure', requestId: req.id });
         logEvent('warn', 'admin.login.failed', { requestId: req.id });
-        return res.status(401).json({ error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect.' } });
+        return res.status(401).json({ error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' } });
       }
       const token = randomToken();
       const csrf = req.get('x-csrf-token');

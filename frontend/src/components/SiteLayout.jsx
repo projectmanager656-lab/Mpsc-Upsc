@@ -8,6 +8,7 @@ import Search from 'lucide-react/dist/esm/icons/search.js';
 import X from 'lucide-react/dist/esm/icons/x.js';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { officialSources } from '../data/portal.js';
+import { advanceAdminAccessSequence } from './adminAccessSequence.js';
 
 const navigation = [
   ['home', '/'], ['papers', '/previous-papers'], ['syllabus', '/syllabus'],
@@ -20,11 +21,26 @@ const additionalNavigation = [
 export function SiteHeader({ language, text, savedCount, setLanguage }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [logoClickCount, setLogoClickCount] = useState(0);
+  const logoClickSequence = useRef({ count: 0, firstClickAt: 0, lastClickAt: 0 });
+  const logoClickResetTimer = useRef(null);
+  const adminNavigationTimer = useRef(null);
+  const [adminNavigationPending, setAdminNavigationPending] = useState(false);
   const moreMenu = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => { setMenuOpen(false); if (moreMenu.current) moreMenu.current.open = false; }, [location.pathname, location.hash]);
+  useEffect(() => {
+    logoClickSequence.current = { count: 0, firstClickAt: 0, lastClickAt: 0 };
+    setLogoClickCount(0);
+    setAdminNavigationPending(false);
+    if (logoClickResetTimer.current) window.clearTimeout(logoClickResetTimer.current);
+    return () => {
+      if (logoClickResetTimer.current) window.clearTimeout(logoClickResetTimer.current);
+      if (adminNavigationTimer.current) window.clearTimeout(adminNavigationTimer.current);
+    };
+  }, [location.pathname]);
   useEffect(() => {
     if (!menuOpen) return undefined;
     const closeOnEscape = (event) => { if (event.key === 'Escape') setMenuOpen(false); };
@@ -38,12 +54,34 @@ export function SiteHeader({ language, text, savedCount, setLanguage }) {
     navigate(value ? `/search?q=${encodeURIComponent(value)}` : '/search');
   };
 
+  const handleBrandClick = (event) => {
+    if (location.pathname !== '/' || adminNavigationPending) return;
+    event.preventDefault();
+    const next = advanceAdminAccessSequence(logoClickSequence.current, Date.now());
+    logoClickSequence.current = next;
+    setLogoClickCount(next.triggered ? 5 : next.count);
+    if (logoClickResetTimer.current) window.clearTimeout(logoClickResetTimer.current);
+
+    if (next.triggered) {
+      setAdminNavigationPending(true);
+      adminNavigationTimer.current = window.setTimeout(() => navigate('/admin'), 220);
+      return;
+    }
+
+    logoClickResetTimer.current = window.setTimeout(() => {
+      logoClickSequence.current = { count: 0, firstClickAt: 0, lastClickAt: 0 };
+      setLogoClickCount(0);
+    }, 3000);
+  };
+
   return (
     <header className="site-header phase-header">
+      <div className="announcement-bar"><span className="announcement-spark" aria-hidden="true">✦</span>{text.independentPortal}<span className="announcement-divider" aria-hidden="true">·</span>{text.officialDisclaimer}</div>
       <div className="header-inner phase-header-inner">
-        <Link className="brand" to="/" aria-label="AASHA-SM Study Hub home">
+        <Link className={`brand${adminNavigationPending ? ' brand-admin-transition' : ''}`} to="/" onClick={handleBrandClick} aria-label="AASHA-SM Study Hub home">
           <span className="brand-mark"><GraduationCap size={22} strokeWidth={2.2} /></span>
           <span><strong>AASHA-SM</strong><small>STUDY HUB</small></span>
+          {location.pathname === '/' && logoClickCount > 0 && <span className="brand-click-counter" aria-live="polite" aria-atomic="true">{logoClickCount}/5</span>}
         </Link>
         <div className="header-actions">
           <form className="header-search" role="search" onSubmit={submitSearch}>

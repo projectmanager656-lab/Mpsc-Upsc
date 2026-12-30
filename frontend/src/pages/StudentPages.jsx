@@ -40,7 +40,7 @@ export function HomePage({ text, language, saved }) {
         </div>
         <div className="hero-note"><GraduationCap size={17} />{text.independentPortal} · {text.disclaimer}</div>
       </div>
-      <div className="hero-illustration" aria-hidden="true"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="book-card"><BookOpenText size={48} strokeWidth={1.45} /><span>MPSC&nbsp; · &nbsp;UPSC</span></div></div>
+      <div className="hero-illustration" aria-hidden="true"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-architecture"><span className="arch-roof"/><span className="arch-pediment"/><span className="arch-columns"><i/><i/><i/><i/><i/></span><span className="arch-steps"/></div><div className="book-card"><BookOpenText size={48} strokeWidth={1.45} /><span>MPSC&nbsp; · &nbsp;UPSC</span></div><span className="hero-plinth"/></div>
     </section>
     <section className="exam-section phase-exam-section">
       <div className="wrap">

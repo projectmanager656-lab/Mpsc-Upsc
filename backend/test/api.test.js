@@ -125,6 +125,33 @@ test('admin login has a dedicated brute-force rate limit', async () => {
   });
 });
 
+test('admin login rejects invalid credentials and accounts outside the admin collection', async () => {
+  const password = 'valid administrator password';
+  const administrator = { _id: 'admin-credentials', name: 'Test Admin', email: 'admin@example.test', passwordHash: await hashPassword(password), active: true };
+  const auditEvents = [];
+  let sessionCreates = 0;
+  const AdminModel = { findOne({ email }) { return { select: async () => email === administrator.email ? administrator : null }; } };
+  const SessionModel = { async create() { sessionCreates += 1; } };
+  const AuditModel = { async create(event) { auditEvents.push(event); } };
+
+  await withServer(createApp({ env: config, getDatabaseState: () => 'connected', authModels: { Admin: AdminModel, AdminSession: SessionModel, AuditLog: AuditModel } }), async (base) => {
+    const login = (email, attemptPassword) => fetch(`${base}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: config.clientOrigin, cookie: 'aasha_csrf=csrf', 'x-csrf-token': 'csrf' },
+      body: JSON.stringify({ email, password: attemptPassword }),
+    });
+    const wrongPassword = await login(administrator.email, 'incorrect password');
+    const nonAdmin = await login('student@example.test', password);
+    assert.equal(wrongPassword.status, 401);
+    assert.equal(nonAdmin.status, 401);
+    assert.deepEqual((await wrongPassword.json()).error, { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' });
+    assert.deepEqual((await nonAdmin.json()).error, { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' });
+  });
+
+  assert.equal(sessionCreates, 0);
+  assert.deepEqual(auditEvents.map((entry) => entry.outcome), ['failure', 'failure']);
+});
+
 test('successful production login uses secure session cookies and logout revokes the session', async () => {
   const password = 'this is a secure test passphrase';
   const administrator = { _id: 'admin-1', name: 'Test Admin', email: 'admin@example.test', passwordHash: await hashPassword(password), active: true, async save() {} };
@@ -132,13 +159,13 @@ test('successful production login uses secure session cookies and logout revokes
   const AdminModel = { findOne() { return { select: async () => administrator }; }, findById() { return { select: async () => administrator }; } };
   const SessionModel = {
     async create(body) { sessionDoc = { ...body, admin: administrator._id }; return sessionDoc; },
-    async findOne(filter) { return sessionDoc && sessionDoc.tokenHash === filter.tokenHash && (!filter.csrfHash || sessionDoc.csrfHash === filter.csrfHash) ? sessionDoc : null; },
+    async findOne(filter) { return sessionDoc && !sessionDoc.revokedAt && sessionDoc.tokenHash === filter.tokenHash && (!filter.csrfHash || sessionDoc.csrfHash === filter.csrfHash) ? sessionDoc : null; },
     async updateOne(_filter, update) { Object.assign(sessionDoc, update.$set); },
   };
   const AuditModel = { async create(event) { auditEvents.push(event); } };
   console.info = (line) => logged.push(String(line));
   try {
-    await withServer(createApp({ env: { ...config, nodeEnv: 'production', clientOrigin: 'https://study.example.test' }, getDatabaseState: () => 'connected', authModels: { Admin: AdminModel, AdminSession: SessionModel, AuditLog: AuditModel } }), async (base) => {
+    await withServer(createApp({ env: { ...config, nodeEnv: 'production', clientOrigin: 'https://study.example.test' }, getDatabaseState: () => 'connected', authModels: { Admin: AdminModel, AdminSession: SessionModel, AuditLog: AuditModel }, AdminModel, SessionModel }), async (base) => {
       const login = await fetch(`${base}/api/v1/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://study.example.test', cookie: 'aasha_csrf=csrf-value', 'x-csrf-token': 'csrf-value' }, body: JSON.stringify({ email: administrator.email, password }) });
       assert.equal(login.status, 200);
       const cookie = login.headers.get('set-cookie') || '';
@@ -150,6 +177,10 @@ test('successful production login uses secure session cookies and logout revokes
       const logout = await fetch(`${base}/api/v1/auth/logout`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://study.example.test', cookie: `aasha_admin=${sessionToken}; aasha_csrf=csrf-value`, 'x-csrf-token': 'csrf-value' }, body: '{}' });
       assert.equal(logout.status, 204);
       assert.ok(sessionDoc.revokedAt instanceof Date);
+      const sessionAfterLogout = await fetch(`${base}/api/v1/auth/session`, { headers: { cookie: `aasha_admin=${sessionToken}` } });
+      assert.equal(sessionAfterLogout.status, 401);
+      const dashboardAfterLogout = await fetch(`${base}/api/v1/admin/dashboard`, { headers: { cookie: `aasha_admin=${sessionToken}; aasha_csrf=csrf-value`, 'x-csrf-token': 'csrf-value' } });
+      assert.equal(dashboardAfterLogout.status, 401);
       assert.deepEqual(auditEvents.map((entry) => entry.action), ['auth.login', 'auth.logout']);
     });
   } finally { console.info = originalInfo; }
