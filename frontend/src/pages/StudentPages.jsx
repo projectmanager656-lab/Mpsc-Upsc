@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right.js';
-import BookOpenText from 'lucide-react/dist/esm/icons/book-open-text.js';
 import ExternalLink from 'lucide-react/dist/esm/icons/external-link.js';
 import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap.js';
 import LibraryBig from 'lucide-react/dist/esm/icons/library-big.js';
@@ -19,17 +18,96 @@ function savePageItem(path, title, description) {
   return { id: `page:${path}`, type: 'page', path, title, description };
 }
 
-export function HomePage({ text, language, saved }) {
+const homepageVideos = ['/videos/homepage.mp4', '/videos/homepage1.mp4'];
+
+export function HomePage({ text, saved }) {
+  const [reduceMotion, setReduceMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [activeVideo, setActiveVideo] = useState(0);
+  const videoRefs = [useRef(null), useRef(null)];
+  const activeVideoRef = useRef(0);
+  const transitionTimerRef = useRef(null);
+  const sectionsRef = useRef(null);
   const saveProps = useSaveProps(saved, text);
-  const [latestPapers, setLatestPapers] = useState([]); const [latestAffairs, setLatestAffairs] = useState([]);
-  useEffect(() => { Promise.all([publicApi.papers({ limit: 4 }), publicApi.currentAffairs({ limit: 3, language: language === 'mr' ? 'Marathi' : 'English' })]).then(([papers, affairs]) => { setLatestPapers(papers.data.items || []); setLatestAffairs(affairs.data.items || []); }).catch(() => { setLatestPapers([]); setLatestAffairs([]); }); }, [language]);
-  const featuredPages = [
-    ...sectionPages.filter((page) => ['papers', 'answer-keys', 'syllabus', 'current-affairs', 'resources'].includes(page.id)),
-    { id: 'mcqs', path: '/practice/mcqs', titleKey: 'mcqs', descriptionKey: 'practiceNote' },
-    { id: 'practice-sets', path: '/practice/sets', titleKey: 'practiceSets', descriptionKey: 'setConstitutionDescription' },
-  ];
-  return <>
-    <section className="hero wrap phase-hero">
+  useEffect(() => {
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updateMotionPreference = () => {
+      setReduceMotion(motionPreference.matches);
+      if (motionPreference.matches) {
+        activeVideoRef.current = 0;
+        setActiveVideo(0);
+      }
+    };
+    motionPreference.addEventListener('change', updateMotionPreference);
+    return () => motionPreference.removeEventListener('change', updateMotionPreference);
+  }, []);
+  useEffect(() => {
+    if (reduceMotion || !sectionsRef.current || typeof IntersectionObserver === 'undefined') return undefined;
+    const revealItems = [...sectionsRef.current.querySelectorAll('.home-section')];
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -28px 0px' });
+    revealItems.forEach((item) => {
+      item.classList.add('home-reveal');
+      observer.observe(item);
+    });
+    return () => {
+      observer.disconnect();
+      revealItems.forEach((item) => item.classList.remove('home-reveal', 'is-visible'));
+    };
+  }, [reduceMotion]);
+  useEffect(() => {
+    if (reduceMotion || videoFailed) return undefined;
+    const videos = videoRefs.map((videoRef) => videoRef.current);
+    if (videos.some((video) => !video)) return undefined;
+    let effectActive = true;
+    activeVideoRef.current = 0;
+    setActiveVideo(0);
+
+    const handleEnded = (event) => {
+      const outgoing = event.currentTarget;
+      const outgoingIndex = videos.indexOf(outgoing);
+      if (outgoingIndex !== activeVideoRef.current) return;
+      const incomingIndex = 1 - outgoingIndex;
+      const incoming = videos[incomingIndex];
+      try { incoming.currentTime = 0; } catch { /* The media may not have metadata yet. */ }
+      Promise.resolve().then(() => incoming.play()).then(() => {
+        if (!effectActive || activeVideoRef.current !== outgoingIndex) return;
+        activeVideoRef.current = incomingIndex;
+        setActiveVideo(incomingIndex);
+        window.clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = window.setTimeout(() => outgoing.pause(), 1050);
+      }).catch(() => { if (effectActive) setVideoFailed(true); });
+    };
+
+    videos.forEach((video) => video.addEventListener('ended', handleEnded));
+    Promise.resolve().then(() => videos[0].play()).catch(() => { if (effectActive) setVideoFailed(true); });
+    return () => {
+      effectActive = false;
+      videos.forEach((video) => {
+        video.removeEventListener('ended', handleEnded);
+        video.pause();
+      });
+      window.clearTimeout(transitionTimerRef.current);
+    };
+  }, [reduceMotion, videoFailed]);
+  const examPathways = sectionPages.filter((page) => page.id === 'mpsc' || page.id === 'upsc');
+  const studyPages = sectionPages.filter((page) => ['papers', 'syllabus', 'current-affairs', 'resources'].includes(page.id));
+  const practicePage = { id: 'practice-sets', path: '/practice/sets', titleKey: 'practiceSets', descriptionKey: 'practiceNote' };
+
+  return <div className="home-background-shell">
+    <section className="hero wrap phase-hero phase-hero-cinematic">
+      <div className="home-hero-media" aria-hidden="true">
+        <div className="home-background-fallback" />
+        {!reduceMotion && !videoFailed && homepageVideos.map((source, index) => <video key={source} ref={videoRefs[index]} className={`home-background-video home-background-video-${index}${activeVideo === index ? ' is-active' : ''}`} autoPlay={activeVideo === index} muted playsInline controls={false} preload="metadata" poster="/images/homepage/luxury-library.jpg" tabIndex={-1} disablePictureInPicture disableRemotePlayback onError={() => setVideoFailed(true)}>
+          <source src={source} type="video/mp4" />
+        </video>)}
+        <div className="home-background-overlay" />
+      </div>
       <div className="hero-copy">
         <div className="eyebrow"><span className="eyebrow-dot" />{text.homeEyebrow}</div>
         <h1>{text.homeTitle}</h1>
@@ -40,27 +118,86 @@ export function HomePage({ text, language, saved }) {
         </div>
         <div className="hero-note"><GraduationCap size={17} />{text.independentPortal} · {text.disclaimer}</div>
       </div>
-      <div className="hero-illustration" aria-hidden="true"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-architecture"><span className="arch-roof"/><span className="arch-pediment"/><span className="arch-columns"><i/><i/><i/><i/><i/></span><span className="arch-steps"/></div><div className="book-card"><BookOpenText size={48} strokeWidth={1.45} /><span>MPSC&nbsp; · &nbsp;UPSC</span></div><span className="hero-plinth"/></div>
     </section>
-    <section className="exam-section phase-exam-section">
-      <div className="wrap">
-        <div className="section-heading"><div><span className="section-kicker">{text.chooseExam}</span><h2>{text.homeExamHeading}</h2><p>{text.homeExamCopy}</p></div></div>
-        <div className="exam-choice-grid">
-          {[
-            { path: '/exams/mpsc', title: text.mpscLong, source: officialSources.mpsc },
-            { path: '/exams/upsc', title: text.upscLong, source: officialSources.upsc },
-          ].map((exam) => <article className="exam-choice-card" key={exam.path}>
-            <span className="exam-choice-icon"><GraduationCap size={22} /></span><div><h3><Link to={exam.path}>{exam.title}</Link></h3><p>{text.officialPortalOnly}</p><Link className="inline-link" to={exam.path}>{text.openSection}<ArrowRight size={15} /></Link>
-              <a className="source-inline" href={exam.source.url} target="_blank" rel="noreferrer">{exam.source.shortName}<ExternalLink size={13} /><small>{text.verifiedOn}: {exam.source.verifiedOn}</small></a></div>
-            <SaveButton {...saveProps} item={savePageItem(exam.path, exam.title, text.officialPortalOnly)} compact />
-          </article>)}
+    <main className="home-sections" ref={sectionsRef}>
+      <section className="home-section home-pathways-section" aria-labelledby="home-pathways-title">
+        <div className="wrap">
+          <div className="home-section-heading">
+            <span className="section-kicker">{text.independentPortal}</span>
+            <h2 id="home-pathways-title">{text.homeExamHeading}</h2>
+            <p>{text.homeExamCopy}</p>
+          </div>
+          <div className="home-pathway-grid">
+            {examPathways.map((page) => {
+              const isMpsc = page.id === 'mpsc';
+              return <article className={`home-pathway-card home-pathway-${page.id}`} key={page.id}>
+                <div className="home-pathway-image">
+                  <img src={isMpsc ? '/images/sansad-bhavan-hero.jpg' : '/images/homepage/royal-study.jpg'} alt="" loading="lazy" decoding="async" />
+                  <span>{text[isMpsc ? 'mpscTrack' : 'upscTrack']}</span>
+                </div>
+                <div className="home-pathway-copy">
+                  <span className="home-pathway-index">{isMpsc ? '01' : '02'}</span>
+                  <h3>{text[page.id]}</h3>
+                  <p>{text[isMpsc ? 'homeMpscDescription' : 'homeUpscDescription']}</p>
+                  <Link className="home-text-link" to={page.path}>{text.exploreExamination}<ArrowRight size={16} /></Link>
+                </div>
+              </article>;
+            })}
+          </div>
         </div>
-        <div className="section-heading home-library-heading"><div><span className="section-kicker">{text.pageLinks}</span><h2>{text.homeLibraryTitle}</h2><p>{text.homeLibraryCopy}</p></div></div>
-        <div className="section-card-grid">{featuredPages.map((page) => <SectionCard key={page.id} page={page} text={text} saveProps={saveProps} />)}</div>
-        {(latestPapers.length > 0 || latestAffairs.length > 0) && <section className="home-latest"><div className="section-heading"><div><span className="section-kicker">{text.homeLatest}</span><h2>{text.homeLatest}</h2><p>{text.homeLatestDescription}</p></div></div><div className="home-latest-grid">{latestPapers.map((paper) => <article className="home-latest-card" key={paper._id}><span className="content-badge">{paper.exam} · {paper.stage} · {paper.year}</span><h3>{paper.paper}</h3><a className="inline-link" href={paper.paperUrl} target="_blank" rel="noreferrer">{text.papers}<ExternalLink size={13}/></a>{paper.answerKey?.status && <span className={`key-status key-${paper.answerKey.status.toLowerCase()}`}>{paper.answerKey.status}</span>}</article>)}{latestAffairs.map((affair) => <article className="home-latest-card" key={affair._id}><span className="content-badge">{(affair.exams || []).join(' · ')}</span><h3>{affair.title}</h3><p>{affair.text}</p><Link className="inline-link" to="/current-affairs">{text.currentAffairs}<ArrowRight size={13}/></Link></article>)}</div></section>}
-      </div>
-    </section>
-  </>;
+      </section>
+
+      <section className="home-section home-library-section" aria-labelledby="home-library-title">
+        <div className="wrap">
+          <div className="home-section-heading home-section-heading-row">
+            <div>
+              <span className="section-kicker">{text.independentPortal}</span>
+              <h2 id="home-library-title">{text.homeLibraryTitle}</h2>
+              <p>{text.homeLibraryCopy}</p>
+            </div>
+            <Link className="home-text-link" to="/previous-papers">{text.exploreStudyMaterial}<ArrowRight size={16} /></Link>
+          </div>
+          <div className="section-card-grid home-study-grid">
+            {[studyPages[0], studyPages[1], practicePage, ...studyPages.slice(2)].map((page, index) => <SectionCard key={page.id} page={page} index={index} text={text} saveProps={saveProps} />)}
+          </div>
+        </div>
+      </section>
+
+      <section className="home-section home-progress-section" aria-labelledby="home-progress-title">
+        <div className="wrap home-progress-grid">
+          <div className="home-progress-intro">
+            <span className="section-kicker">{text.continueLearning}</span>
+            <h2 id="home-progress-title">{text.progressTitle}</h2>
+            <p>{text.progressDescription}</p>
+          </div>
+          <Link className="home-tool-card" to="/progress">
+            <span className="home-tool-number">01</span>
+            <span className="home-tool-title">{text.progress}</span>
+            <span className="home-tool-copy">{text.progressPrivacy}</span>
+            <span className="home-tool-link">{text.continueLearning}<ArrowRight size={15} /></span>
+          </Link>
+          <Link className="home-tool-card" to="/saved">
+            <span className="home-tool-number">02</span>
+            <span className="home-tool-title">{text.savedItems}</span>
+            <span className="home-tool-copy">{text.savedDescription}</span>
+            <span className="home-tool-link">{text.openSection}<ArrowRight size={15} /></span>
+          </Link>
+        </div>
+      </section>
+
+      <section className="home-section home-about-section" aria-labelledby="home-about-title">
+        <div className="wrap home-about-layout">
+          <span className="home-about-mark" aria-hidden="true">A</span>
+          <div>
+            <span className="section-kicker">{text.independentPortal}</span>
+            <h2 id="home-about-title">{text.aboutTitle}</h2>
+            <p>{text.aboutDescription} {text.disclaimer}.</p>
+            <Link className="home-text-link" to="/about">{text.about}<ArrowRight size={16} /></Link>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>;
 }
 
 export function SectionPage({ page, text, saved }) {

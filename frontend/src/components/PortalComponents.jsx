@@ -4,8 +4,15 @@ import BookmarkCheck from 'lucide-react/dist/esm/icons/bookmark-check.js';
 import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2.js';
 import CircleHelp from 'lucide-react/dist/esm/icons/circle-help.js';
 import ExternalLink from 'lucide-react/dist/esm/icons/external-link.js';
+import BookOpen from 'lucide-react/dist/esm/icons/book-open.js';
+import FileText from 'lucide-react/dist/esm/icons/file-text.js';
+import FolderOpen from 'lucide-react/dist/esm/icons/folder-open.js';
 import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap.js';
+import KeyRound from 'lucide-react/dist/esm/icons/key-round.js';
+import Layers3 from 'lucide-react/dist/esm/icons/layers-3.js';
+import ListChecks from 'lucide-react/dist/esm/icons/list-checks.js';
 import LibraryBig from 'lucide-react/dist/esm/icons/library-big.js';
+import Newspaper from 'lucide-react/dist/esm/icons/newspaper.js';
 import Search from 'lucide-react/dist/esm/icons/search.js';
 import SlidersHorizontal from 'lucide-react/dist/esm/icons/sliders-horizontal.js';
 import { Link } from 'react-router-dom';
@@ -90,11 +97,11 @@ export function OfficialSources({ sourceIds = [], text }) {
   );
 }
 
-export function SectionCard({ page, text, saveProps }) {
-  const Icon = ({ mpsc: GraduationCap, upsc: GraduationCap, papers: Search, 'answer-keys': BookmarkCheck, syllabus: LibraryBig, 'current-affairs': CircleHelp, resources: ExternalLink, mcqs: SlidersHorizontal, 'practice-sets': LibraryBig })[page.id] || LibraryBig;
+export function SectionCard({ page, index = 0, text, saveProps }) {
+  const Icon = ({ mpsc: GraduationCap, upsc: GraduationCap, papers: FileText, 'answer-keys': KeyRound, syllabus: BookOpen, 'current-affairs': Newspaper, resources: FolderOpen, mcqs: ListChecks, 'practice-sets': Layers3 })[page.id] || LibraryBig;
   return (
-    <article className="section-card">
-      <div className="section-card-icon" aria-hidden="true"><Icon size={20} strokeWidth={1.8} /></div>
+    <article className={`section-card${index === 0 ? ' section-card-featured' : ''}`}>
+      <div className="section-card-top"><span className="section-card-index">{String(index + 1).padStart(2, '0')}</span><span className="section-card-icon" aria-hidden="true"><Icon size={18} strokeWidth={1.7} /></span></div>
       <div className="section-card-content"><h3><Link to={page.path}>{text[page.titleKey]}</Link></h3><p>{text[page.descriptionKey]}</p><Link className="inline-link" to={page.path}>{text.openSection}<span aria-hidden="true"> →</span></Link></div>
       <SaveButton {...saveProps} item={{ id: `page:${page.path}`, type: 'page', path: page.path, title: text[page.titleKey], description: text[page.descriptionKey] }} compact />
     </article>

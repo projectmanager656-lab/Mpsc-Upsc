@@ -72,17 +72,13 @@ button, input, select, textarea { font: inherit; }
 .section-kicker { color: #63738d; font-size: 10px; letter-spacing: .12em; }
 .section-heading h2, .admin-content h1 { color: #102544; font-size: clamp(23px, 2.5vw, 30px); letter-spacing: -.025em; }
 .section-heading p { color: #667085; font-size: 13px; }
-.home-library-heading { margin-top: 44px; }
-.exam-choice-grid { gap: 16px; }
-.exam-choice-card, .section-card, .home-latest-card { border-color: #e5eaf2; border-radius: 16px; box-shadow: var(--shadow-card); transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
-.exam-choice-card:hover, .section-card:hover, .home-latest-card:hover { border-color: #ccd8ee; box-shadow: 0 12px 30px rgb(16 37 68 / 8%); transform: translateY(-2px); }
-.exam-choice-icon, .section-card-icon, .practice-set-icon, .source-mark { background: #eaf1ff; color: #2457d6; }
+.section-card { border-color: #e5eaf2; border-radius: 16px; box-shadow: var(--shadow-card); transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.section-card:hover { border-color: #ccd8ee; box-shadow: 0 12px 30px rgb(16 37 68 / 8%); transform: translateY(-2px); }
+.section-card-icon, .practice-set-icon, .source-mark { background: #eaf1ff; color: #2457d6; }
 .section-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .section-card { min-height: 150px; padding: 18px; }
 .section-card h3 { font-size: 14px; }
 .section-card p { font-size: 11px; }
-.home-latest { margin-top: 46px; }
-.home-latest-card { padding: 17px; }
 
 /* Cards, filters, controls, and content pages */
 .page-heading { padding-top: 42px; padding-bottom: 22px; }
@@ -251,10 +247,8 @@ button:disabled { cursor: not-allowed; }
   .phase-hero .hero-intro { font-size: 14px; }
   .hero-actions { margin-top: 18px; }
   .hero-actions .primary-button, .hero-actions .secondary-button { flex: 1 1 150px; justify-content: center; }
-  .phase-exam-section { padding: 35px 0 46px; }
-  .exam-choice-grid, .section-card-grid, .about-grid { grid-template-columns: 1fr; }
+  .section-card-grid, .about-grid { grid-template-columns: 1fr; }
   .section-card { min-height: 0; }
-  .home-library-heading { margin: 34px 0 16px; }
   .page-heading { padding-top: 31px; padding-bottom: 19px; }
   .page-heading h1 { font-size: 30px; }
   .content-flow { gap: 13px; padding-bottom: 39px; }
@@ -355,7 +349,7 @@ button:disabled { cursor: not-allowed; }
   .admin-shell .admin-topbar .admin-language-toggle { min-height: 34px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .exam-question-palette button, .section-card, .exam-choice-card, .home-latest-card { transform: none !important; }
+  .exam-question-palette button, .section-card { transform: none !important; }
 }
 
 /* Final responsive refinements for dense exam and admin screens. */
@@ -398,11 +392,10 @@ body { overflow-x: hidden; }
   .phase-hero .hero-copy { width: 100%; max-width: none; min-width: 0; }
   .phase-hero h1, .phase-hero .hero-intro { width: 100%; max-width: 100%; overflow-wrap: anywhere; }
   .phase-hero .hero-illustration { width: 100%; min-width: 0; }
-  .exam-choice-grid, .section-card-grid, .home-latest-grid { width: 100%; min-width: 0; }
-  .exam-choice-card, .section-card, .home-latest-card { width: 100%; min-width: 0; }
-  .exam-choice-card > div, .section-card-content { min-width: 0; overflow-wrap: anywhere; }
+  .section-card-grid { width: 100%; min-width: 0; }
+  .section-card { width: 100%; min-width: 0; }
+  .section-card-content { min-width: 0; overflow-wrap: anywhere; }
   .hero-actions { width: 100%; }
-  .home-latest-grid { grid-template-columns: 1fr; }
   .exam-question-panel, .exam-navigation-panel, .progress-panel { min-width: 0; }
   .exam-question-palette { grid-template-columns: repeat(auto-fit, minmax(36px, 1fr)); }
   .admin-shell { grid-template-columns: minmax(0, 1fr); }
@@ -433,10 +426,6 @@ body { overflow-x: hidden; }
   .phase-hero h1 { font-size: 32px; line-height: 1.15; }
   .phase-hero .hero-actions { flex-direction: column; align-items: stretch; }
   .phase-hero .hero-actions > a { flex: 0 0 auto; width: 100%; min-width: 0; min-height: 44px; }
-  .phase-exam-section .wrap { width: calc(100% - 28px); min-width: 0; }
-  .phase-exam-section .section-heading p { max-width: 100%; overflow-wrap: anywhere; }
-  .exam-choice-card { grid-template-columns: 34px minmax(0, 1fr) 32px; gap: 8px; padding: 12px; }
-  .exam-choice-card .source-inline { width: 100%; flex-wrap: wrap; }
   .section-card { grid-template-columns: 34px minmax(0, 1fr) 32px; gap: 8px; padding: 12px; }
   .admin-stat-grid, .progress-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-stat { min-width: 0; }

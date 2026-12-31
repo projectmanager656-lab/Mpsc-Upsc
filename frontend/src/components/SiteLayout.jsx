@@ -131,6 +131,7 @@ export function SiteFooter({ text }) {
 }
 
 export function PageLayout({ children, text, language, setLanguage, savedCount }) {
-  return <div className="app-shell"><SiteHeader language={language} text={text} setLanguage={setLanguage} savedCount={savedCount} /><div className="page-content">{children}</div><SiteFooter text={text} /></div>;
+  const location = useLocation();
+  return <div className="app-shell"><SiteHeader language={language} text={text} setLanguage={setLanguage} savedCount={savedCount} /><div className={`page-content${location.pathname === '/' ? ' page-content-home' : ''}`}>{children}</div><SiteFooter text={text} /></div>;
 }
 
