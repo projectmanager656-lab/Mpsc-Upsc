@@ -1,35 +1,24 @@
-# Security audit checklist
+# Security Audit Checklist
 
-Audit scope: repository configuration, backend authentication and content routes, document handling, API errors/logging, and the automated backend tests in this workspace. A code audit and automated checks do not prove that a deployed host or MongoDB Atlas account is secure.
+Audit scope: repository configuration, backend authentication and content routes, Firebase Auth integration, Cloud Firestore security rules, document handling, API errors/logging, and the automated backend tests in `Mpsc_Upsc_Development`.
 
-## Severity summary
+## Severity Summary
 
-- **Critical:** no critical issue was identified in the reviewed code paths. This is not a guarantee that the system is vulnerability-free.
-- **High — addressed in code:** production configuration now fails closed for missing HTTPS origin, MongoDB URI, and explicit persistent document path; protected admin requests reject disabled accounts; stored external links require HTTPS and reject embedded credentials; document keys are constrained to generated UUID PDF names; admin login has a dedicated attempt limit; operational logs use structured fields and omit secrets.
-- **Medium — deployment action remains:** Atlas backups and recovery are not configured here; persistent file storage must be provisioned; rate-limit state is in process memory; no PDF malware scanning is configured; external log forwarding/alerting and uptime checks are not configured; real DNS/TLS/Atlas access policies have not been checked.
-- **Low / operational:** there is no configured password-reset mail provider; deployment is expected to use the existing supported session/cookie flow and HTTPS.
+- **Critical:** None identified in reviewed code paths.
+- **High — addressed in code:** Production configuration fails closed for missing HTTPS origin, missing Firebase Admin credentials, and missing explicit persistent document storage path; student endpoints verify Firebase ID tokens and reject admin tokens; protected admin requests verify CSRF tokens and active Firestore sessions and reject disabled accounts; external links require HTTPS without embedded credentials; document keys are constrained to generated UUID PDF names; admin login has brute-force rate limiting; structured logs omit secrets.
+- **Medium — deployment action remains:** Live Firebase Console deployment (`firestore.rules`, `firestore.indexes.json`, authorized domains, Email/Password provider) and service account provisioning in `backend/.env` require Firebase project access; persistent volume snapshots for `DOCUMENT_STORAGE_DIR` and external rate-limit storage for multi-instance hosts must be provisioned before scaling.
 
-## Controls reviewed
+## Controls Verified in Code & Automated Tests
 
-- Admin passwords are stored as scrypt hashes; session tokens are random, only token hashes are stored, sessions expire, and logout revokes the session.
-- Admin routes require a valid session and active administrator. Mutating admin requests use the existing CSRF protection. Session cookies use `HttpOnly`, `Secure` in production, and `SameSite=Strict`.
-- Login attempts are rate limited. The limiter is process-local and needs a shared store or an upstream limiter if multiple API instances are deployed.
-- Helmet and exact configured CORS origin are retained. JSON request size and PDF upload size are bounded.
-- PDF uploads are validated by MIME type and `%PDF-` signature, use generated filenames, and are stored outside MongoDB documents. Admin previews require authentication and CSRF. Public downloads require a published linked record.
-- Public content URLs are restricted to HTTPS and URL credentials are rejected. Generic server errors do not include stack traces or internal messages.
-- Structured logs include request IDs and event names without password, cookie, session token, or database URI fields.
-- Production environment validation rejects unsupported modes and unsafe/missing production settings. Proxy trust is explicitly bounded by `TRUST_PROXY_HOPS`.
+- **Role Separation:** Student Firebase ID tokens (`Authorization: Bearer`) cannot access `/api/v1/admin/*`, and admin sessions (`aasha_admin` + `aasha_csrf`) remain separate from student Firebase accounts. Students cannot self-assign `role` or `status` via `/api/v1/student/profile` or Firestore client writes (`firestore.rules`).
+- **Admin Sessions:** Admin passwords use `scrypt` salted hashes; session tokens are random Base64URL secrets stored as SHA-256 hashes in Firestore `adminSessions`, expire after 8 hours, and revoke on logout.
+- **Exam Integrity:** Correct MCQ answers and explanations are omitted until server-side checking (`POST /api/v1/public/mcqs/:id/check`) or exam submission (`POST /api/v1/public/exams/:token/submit`). Submissions use Firestore transactions to prevent duplicate scoring and reject out-of-range answers.
+- **PDF Storage:** Uploaded PDFs require admin session + CSRF, validate `application/pdf` MIME type and `%PDF-` header bytes (max 25 MB), and persist outside Firestore under `DOCUMENT_STORAGE_DIR` (`0700` dir, `0600` files). Path traversal keys are blocked.
 
-## Required before public launch
+## Required Before Public Launch
 
-- Configure Atlas least-privilege credentials, network allowlist, encryption, and automated backups/PITR according to the chosen plan.
-- Provision a persistent private PDF volume, verify permissions and capacity, and configure backups. Do not serve the directory as static web content.
-- Configure HTTPS and DNS with the selected host and verify secure cookies, exact CORS origin, and proxy hop settings.
-- Configure external uptime checks, centralized protected logs, alerts, and a shared rate-limit store or equivalent edge protection for multi-instance deployments.
-- Decide whether a PDF malware scanning service is required for the upload threat model.
-- Perform and record a restore drill and manually exercise admin login/logout, CSRF-protected forms, preview/download/archive, mock examination submissions, and student browser flows.
-- Review dependencies and host/container patching on the release cadence.
-
-## Verification boundaries
-
-Backend automated security tests cover selected session, login limiting, URL, and document-access behavior. They do not exercise deployed Atlas permissions, infrastructure TLS, reverse proxy configuration, filesystem backups, real browser accessibility, or multi-instance limiting. Those items require the listed deployment and manual checks.
+1. Configure `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY` (or `GOOGLE_APPLICATION_CREDENTIALS`) in host secrets / `backend/.env`.
+2. Deploy `firestore.rules` and `firestore.indexes.json` via Firebase CLI.
+3. Enable Email/Password sign-in and authorized domains in Firebase Authentication Console.
+4. Run `npm run admin:create --workspace backend` to provision initial admin account(s).
+5. Configure HTTPS, DNS, host backup snapshots for `DOCUMENT_STORAGE_DIR` and Cloud Firestore exports.

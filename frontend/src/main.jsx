@@ -5,6 +5,7 @@ import App from './App.jsx';
 import './styles.css';
 import './premium.css';
 import './luxury.css';
+import './student-align.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -77,9 +77,10 @@ button,input,select,textarea { font:inherit; }
 .home-hero-media { position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none; }
 .home-background-fallback,.home-background-video,.home-background-overlay { position:absolute;inset:0;width:100%;height:100%;pointer-events:none; }
 .home-background-fallback { z-index:0;background:var(--navy-deep) url('/images/homepage/luxury-library.jpg') center 48% / cover no-repeat; }
-.home-background-video { z-index:1;display:block;object-fit:cover;opacity:0;transform:translateZ(0);transition:opacity 950ms ease;will-change:opacity;background:var(--navy-deep); }
-.home-background-video-0 { object-position:48% center; }
-.home-background-video-1 { object-position:58% center; }
+.home-background-video { z-index:1;display:block;width:100%;height:100%;object-fit:cover;opacity:0;transform:translateZ(0);transition:opacity 950ms ease;will-change:opacity;background:transparent; }
+.home-background-video-0 { object-position:50% center; }
+.home-background-video-1 { object-position:48% center; }
+.home-background-video-2 { object-position:52% center; }
 .home-background-video.is-active { opacity:1; }
 .home-background-overlay { z-index:2;background:linear-gradient(100deg,rgb(12 25 43 / 58%) 0%,rgb(12 25 43 / 43%) 56%,rgb(12 25 43 / 35%) 100%); }
 .phase-hero>*:not(.home-hero-media) { position:relative;z-index:1; }
@@ -270,5 +271,4 @@ button,input,select,textarea { font:inherit; }
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important; }
-  .home-background-video { display:none!important; }
 }

@@ -13,9 +13,15 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
+    hmr: {
+      protocol: 'ws',
+      host: '127.0.0.1',
+      port: 5173,
+      clientPort: 5173,
+    },
     proxy: {
       '/api': {
-        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:5001',
+        target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:5001',
         changeOrigin: true,
       },
     },
